@@ -1,0 +1,436 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spin Wheel — Penentu Kelompok</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@400;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0D1230; --panel:#181E46; --cream:#FFF3D6; --gold:#F4B942;
+    --c1:#FF5470; --c2:#FFC53D; --c3:#17C3B2; --c4:#7C5CFF;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{
+    font-family:'Nunito',sans-serif; color:#EDF0FF; min-height:100vh; overflow-x:hidden;
+    background:
+      radial-gradient(1100px 700px at 78% 8%, rgba(124,92,255,.16), transparent 60%),
+      radial-gradient(900px 700px at 8% 90%, rgba(23,195,178,.13), transparent 55%),
+      radial-gradient(700px 500px at 50% 40%, rgba(255,84,112,.08), transparent 60%),
+      var(--bg);
+    display:flex; flex-direction:column;
+  }
+  /* titik-titik latar yang pelan-pelan bergeser */
+  body::before{
+    content:""; position:fixed; inset:-30px; pointer-events:none; z-index:0;
+    background-image:radial-gradient(rgba(255,243,214,.055) 1.2px, transparent 1.8px);
+    background-size:28px 28px; animation:dotsMove 70s linear infinite;
+  }
+  @keyframes dotsMove{to{background-position:280px 160px}}
+  #confettiCanvas{position:fixed; inset:0; z-index:50; pointer-events:none}
+  .floaty{position:fixed; z-index:0; pointer-events:none; opacity:.16; animation:floaty 12s ease-in-out infinite}
+  @keyframes floaty{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-26px) rotate(10deg)}}
+
+  header{position:relative; z-index:1; text-align:center; padding:34px 16px 8px}
+  .sign{display:inline-flex; align-items:center; gap:18px}
+  .sign .star{font-size:clamp(1.4rem,3vw,2.2rem); color:var(--gold); animation:starPulse 1.6s ease-in-out infinite}
+  .sign .star:last-child{animation-delay:.8s}
+  @keyframes starPulse{0%,100%{transform:scale(1) rotate(-8deg); text-shadow:0 0 6px rgba(244,185,66,.6)}50%{transform:scale(1.25) rotate(8deg); text-shadow:0 0 18px rgba(244,185,66,.95)}}
+  h1{
+    font-family:'Titan One',cursive; font-weight:400; letter-spacing:.04em;
+    font-size:clamp(2.3rem,6.5vw,4.2rem); color:var(--cream); line-height:1;
+    text-shadow:0 .07em 0 #C07F12, 0 .16em .35em rgba(0,0,0,.55);
+  }
+  .tagline{margin-top:10px; font-weight:700; letter-spacing:.14em; text-transform:uppercase; font-size:.8rem; color:#B8C0E8}
+  #strip{display:flex; justify-content:center; gap:14px; padding:16px 0 4px}
+  .strip-bulb{width:9px; height:9px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #FFF7D6, #FFD24C 55%, #B97708); animation:bulbGlow 1.1s linear infinite}
+  @keyframes bulbGlow{0%,100%{opacity:.3; box-shadow:none}50%{opacity:1; box-shadow:0 0 10px 2px rgba(255,210,76,.8)}}
+
+  main{position:relative; z-index:1; display:grid; grid-template-columns:1fr 400px; gap:44px; align-items:center; width:min(1160px,100%); margin:0 auto; padding:26px 28px 40px; flex:1}
+
+  /* ================= RODA ================= */
+  .wheel-zone{display:flex; justify-content:center}
+  .wheel-wrap{position:relative; width:min(86vw,480px); aspect-ratio:1}
+  .wheel-wrap::after{content:""; position:absolute; left:10%; right:10%; bottom:-30px; height:44px; background:radial-gradient(closest-side, rgba(0,0,0,.55), transparent); z-index:-1}
+  .glow{position:absolute; inset:-9%; border-radius:50%; z-index:-1;
+    background:radial-gradient(closest-side, rgba(244,185,66,.34), rgba(255,84,112,.12) 55%, transparent 75%);
+    filter:blur(6px); animation:glowPulse 3.4s ease-in-out infinite}
+  @keyframes glowPulse{0%,100%{transform:scale(1); opacity:.8}50%{transform:scale(1.05); opacity:1}}
+  .wheel-wrap.spinning .glow{animation-duration:1s}
+  .rotor{position:absolute; inset:0; will-change:transform; filter:drop-shadow(0 22px 30px rgba(0,0,0,.5))}
+  .rotor svg{width:100%; height:100%; display:block}
+  .bulbs{position:absolute; inset:0; pointer-events:none}
+  .bulb{position:absolute; width:12px; height:12px; border-radius:50%; transform:translate(-50%,-50%);
+    background:radial-gradient(circle at 35% 30%, #FFF7D6, #FFD24C 55%, #B97708);
+    animation:bulbGlow 1.1s linear infinite}
+  .wheel-wrap.spinning .bulb{animation-duration:.3s}
+  .pointer{position:absolute; top:-14px; left:50%; transform:translateX(-50%); z-index:6; transform-origin:50% 14px; transition:transform .07s ease-out; filter:drop-shadow(0 6px 8px rgba(0,0,0,.55))}
+  .pointer.tick{transform:translateX(-50%) rotate(-15deg)}
+  .hub{position:absolute; left:50%; top:50%; width:21%; aspect-ratio:1; transform:translate(-50%,-50%); z-index:5;
+    display:flex; align-items:center; justify-content:center; border-radius:50%;
+    background:radial-gradient(circle at 32% 28%, #FFF0C0, #FFD24C 42%, #E29A1D 78%, #A96D0A);
+    border:4px solid var(--cream); box-shadow:0 6px 16px rgba(0,0,0,.5), inset 0 -5px 10px rgba(120,70,0,.45)}
+  .hub span{font-family:'Titan One'; font-size:clamp(1.6rem,5vw,2.6rem); color:#7A4A00; text-shadow:0 1px 0 rgba(255,255,255,.5)}
+  .hub.pop{animation:hubPop .5s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes hubPop{0%{transform:translate(-50%,-50%) scale(.7)}60%{transform:translate(-50%,-50%) scale(1.15)}100%{transform:translate(-50%,-50%) scale(1)}}
+
+  /* ================= PANEL ================= */
+  .panel{background:var(--panel); border:1px solid rgba(244,185,66,.28); border-radius:22px; padding:26px;
+    box-shadow:0 24px 50px rgba(0,0,0,.45); display:flex; flex-direction:column; gap:18px}
+  #spinBtn{font-family:'Titan One'; font-size:1.5rem; letter-spacing:.05em; color:#3A2500; padding:17px; border:none; border-radius:16px; cursor:pointer;
+    background:linear-gradient(180deg,#FFE07A,#FFC53D 55%,#F4A62A); border-bottom:6px solid #B97708;
+    box-shadow:0 10px 24px rgba(244,166,42,.35); transition:transform .15s, box-shadow .15s, filter .3s}
+  #spinBtn:not(:disabled){animation:btnPulse 1.8s ease-in-out infinite}
+  #spinBtn:hover:not(:disabled){transform:translateY(-3px)}
+  #spinBtn:active:not(:disabled){transform:translateY(2px); border-bottom-width:2px}
+  #spinBtn:disabled{filter:saturate(.35) brightness(.8); cursor:wait}
+  @keyframes btnPulse{0%,100%{box-shadow:0 10px 24px rgba(244,166,42,.35)}50%{box-shadow:0 10px 34px rgba(244,166,42,.7)}}
+
+  .result-box{min-height:118px; border:2px dashed rgba(244,185,66,.4); border-radius:16px; padding:16px; display:flex; align-items:center; justify-content:center; text-align:center}
+  .result-idle{color:#8A93C4; font-weight:700}
+  .result-idle b{display:block; font-family:'Titan One'; font-weight:400; font-size:1.4rem; color:var(--cream); margin-bottom:4px}
+  .result-card{display:flex; align-items:center; gap:16px; text-align:left; animation:cardPop .55s cubic-bezier(.3,1.6,.5,1)}
+  @keyframes cardPop{from{transform:scale(.4); opacity:0}}
+  .r-num{flex:none; width:64px; height:64px; border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:'Titan One'; font-size:2rem; background:var(--c); color:var(--tc);
+    border:3px solid var(--cream); box-shadow:0 6px 16px rgba(0,0,0,.4)}
+  .r-text{font-size:1.05rem; line-height:1.35}
+  .r-text b{font-family:'Titan One'; font-weight:400; font-size:1.25rem; color:var(--c); display:block}
+
+  .tally h3, .history h3{font-size:.72rem; font-weight:800; letter-spacing:.16em; text-transform:uppercase; color:#B8C0E8; margin-bottom:10px}
+  .tally-grid{display:grid; grid-template-columns:1fr 1fr; gap:10px}
+  .t-item{background:#101538; border-radius:12px; padding:10px 14px; display:flex; align-items:center; gap:10px; border-left:6px solid var(--c); transition:transform .2s}
+  .t-item:hover{transform:translateY(-2px)}
+  .t-item .num{font-family:'Titan One'; font-size:1.7rem; color:var(--c); min-width:34px}
+  .t-item .lbl{font-size:.72rem; font-weight:800; color:#8A93C4; text-transform:uppercase; letter-spacing:.06em}
+  .t-item.bump{animation:bump .45s cubic-bezier(.3,1.8,.5,1)}
+  @keyframes bump{40%{transform:scale(1.12)}}
+
+  .history-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px}
+  .history-head h3{margin:0}
+  #resetBtn{background:none; border:1px solid rgba(244,185,66,.4); color:var(--gold); font:800 .72rem 'Nunito'; letter-spacing:.08em; padding:5px 12px; border-radius:99px; cursor:pointer; transition:.2s}
+  #resetBtn:hover{background:rgba(244,185,66,.15)}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; min-height:32px}
+  .chips .empty{color:#5A6398; font-size:.85rem; font-weight:700}
+  .chip{display:inline-flex; align-items:center; gap:7px; background:#101538; border:1px solid rgba(255,255,255,.12); padding:5px 12px; border-radius:99px; font-size:.82rem; font-weight:800; animation:chipIn .4s cubic-bezier(.3,1.5,.5,1)}
+  .chip .dot{width:9px; height:9px; border-radius:50%; background:var(--c)}
+  @keyframes chipIn{from{transform:scale(.3); opacity:0}}
+
+  footer{position:relative; z-index:1; text-align:center; padding:16px; font-size:.8rem; color:#5A6398; font-weight:700}
+  #muteBtn{position:fixed; top:16px; right:16px; z-index:60; width:44px; height:44px; border-radius:50%; border:2px solid rgba(244,185,66,.45); background:#181E46; font-size:1.15rem; cursor:pointer; transition:.2s}
+  #muteBtn:hover{transform:scale(1.1); background:#232B5E}
+
+  @media (max-width:960px){
+    main{grid-template-columns:1fr; gap:34px; padding:16px 18px 32px}
+    .panel{max-width:520px; width:100%; margin:0 auto}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important}
+  }
+</style>
+</head>
+<body>
+<canvas id="confettiCanvas"></canvas>
+<button id="muteBtn" title="Suara">🔊</button>
+
+<!-- bentuk melayang di latar -->
+<span class="floaty" style="left:6%; top:22%; font-size:26px; color:#FFC53D; animation-duration:11s">★</span>
+<span class="floaty" style="left:90%; top:16%; font-size:20px; color:#17C3B2; animation-duration:14s; animation-delay:1s">●</span>
+<span class="floaty" style="left:84%; top:74%; font-size:30px; color:#FF5470; animation-duration:13s; animation-delay:2s">★</span>
+<span class="floaty" style="left:12%; top:78%; font-size:18px; color:#7C5CFF; animation-duration:10s; animation-delay:.5s">▲</span>
+<span class="floaty" style="left:48%; top:8%;  font-size:16px; color:#FF5470; animation-duration:15s; animation-delay:3s">●</span>
+
+<header>
+  <div class="sign">
+    <span class="star">★</span>
+    <h1>SPIN WHEEL</h1>
+    <span class="star">★</span>
+  </div>
+  <p class="tagline">Putar rodanya — hanya ada 4 kelompok!</p>
+  <div id="strip"></div>
+</header>
+
+<main>
+  <section class="wheel-zone">
+    <div class="wheel-wrap" id="wheelWrap">
+      <div class="glow"></div>
+      <div class="bulbs" id="bulbs"></div>
+      <div class="rotor" id="rotor">
+        <svg viewBox="0 0 500 500" id="wheelSvg" aria-hidden="true"></svg>
+      </div>
+      <div class="pointer" id="pointer">
+        <svg width="56" height="66" viewBox="0 0 56 66">
+          <path d="M6 4 H50 L28 60 Z" fill="#FF5470" stroke="#FFF3D6" stroke-width="5" stroke-linejoin="round"/>
+          <circle cx="28" cy="15" r="6" fill="#FFF3D6"/>
+        </svg>
+      </div>
+      <div class="hub" id="hub"><span id="hubText">?</span></div>
+    </div>
+  </section>
+
+  <aside class="panel">
+    <button id="spinBtn">🎡 PUTAR RODANYA!</button>
+    <div class="result-box" id="resultBox" aria-live="polite">
+      <div class="result-idle"><b>SIAP?</b>Tekan tombol untuk memutar roda dan tentukan kelompokmu.</div>
+    </div>
+    <div class="tally">
+      <h3>Skor Kelompok</h3>
+      <div class="tally-grid" id="tallyGrid"></div>
+    </div>
+    <div class="history">
+      <div class="history-head"><h3>Riwayat Spin</h3><button id="resetBtn">↺ Reset</button></div>
+      <div class="chips" id="chips"><span class="empty">Belum ada putaran.</span></div>
+    </div>
+  </aside>
+</main>
+
+<footer>Dibuat dengan HTML + JavaScript murni • Semoga kelompokmu seru! ✨</footer>
+
+<script>
+/* ================= DATA ================= */
+const SEG = [
+  {n:1, c:'#FF5470', tc:'#FFFFFF'},
+  {n:2, c:'#FFC53D', tc:'#3B2A00'},
+  {n:3, c:'#17C3B2', tc:'#04302B'},
+  {n:4, c:'#7C5CFF', tc:'#FFFFFF'},
+];
+const CREAM = '#FFF3D6';
+
+const rotor   = document.getElementById('rotor');
+const wrap    = document.getElementById('wheelWrap');
+const pointer = document.getElementById('pointer');
+const hub     = document.getElementById('hub');
+const hubText = document.getElementById('hubText');
+const spinBtn = document.getElementById('spinBtn');
+const resultBox = document.getElementById('resultBox');
+const tallyGrid = document.getElementById('tallyGrid');
+const chipsBox  = document.getElementById('chips');
+
+let applied = 0, spinning = false, muted = false;
+const counts = [0,0,0,0];
+
+/* ================= GAMBAR RODA (SVG) ================= */
+function polar(r, deg){ const a = deg*Math.PI/180; return [250 + r*Math.sin(a), 250 - r*Math.cos(a)]; }
+function segPath(i){
+  const [x0,y0] = polar(250, i*90), [x1,y1] = polar(250, i*90+90);
+  return `M250 250 L${x0.toFixed(2)} ${y0.toFixed(2)} A250 250 0 0 1 ${x1.toFixed(2)} ${y1.toFixed(2)} Z`;
+}
+(function buildWheel(){
+  let s = `<defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#FFE9A8"/><stop offset=".5" stop-color="#F4B942"/><stop offset="1" stop-color="#C07F12"/>
+    </linearGradient>
+    <radialGradient id="gloss" cx=".38" cy=".32" r=".8">
+      <stop offset="0" stop-color="rgba(255,255,255,.30)"/><stop offset=".5" stop-color="rgba(255,255,255,.06)"/><stop offset=".75" stop-color="rgba(255,255,255,0)"/>
+    </radialGradient>
+  </defs>`;
+  SEG.forEach((seg,i)=>{ s += `<path d="${segPath(i)}" fill="${seg.c}"/>`; });
+  // garis pemisah
+  for(let b=0;b<360;b+=90){ const [x,y]=polar(244,b); s += `<line x1="250" y1="250" x2="${x}" y2="${y}" stroke="${CREAM}" stroke-width="7" stroke-linecap="round"/>`; }
+  // angka besar
+  SEG.forEach((seg,i)=>{
+    const mid = i*90+45, [x,y] = polar(150, mid);
+    s += `<text x="${x}" y="${y}" transform="rotate(${mid} ${x} ${y})" text-anchor="middle" dominant-baseline="central"
+          font-family="'Titan One',cursive" font-size="88" fill="${seg.tc}" opacity=".95">${seg.n}</text>`;
+  });
+  // lingkaran emas + paku + kilau
+  s += `<circle cx="250" cy="250" r="243" fill="none" stroke="url(#gold)" stroke-width="14"/>`;
+  s += `<circle cx="250" cy="250" r="234" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"/>`;
+  for(let b=0;b<360;b+=90){ const [x,y]=polar(243,b); s += `<circle cx="${x}" cy="${y}" r="7" fill="${CREAM}" stroke="#B97708" stroke-width="2"/>`; }
+  s += `<circle cx="250" cy="250" r="236" fill="url(#gloss)"/>`;
+  document.getElementById('wheelSvg').innerHTML = s;
+})();
+
+/* ================= LAMPU HIAS ================= */
+(function makeBulbs(){
+  const holder = document.getElementById('bulbs');
+  for(let i=0;i<16;i++){
+    const a = i*22.5*Math.PI/180, b = document.createElement('span');
+    b.className = 'bulb';
+    b.style.left = (50 + 48.2*Math.sin(a)) + '%';
+    b.style.top  = (50 - 48.2*Math.cos(a)) + '%';
+    b.style.animationDelay = (-i*1.1/16) + 's';
+    holder.appendChild(b);
+  }
+  const strip = document.getElementById('strip');
+  for(let i=0;i<24;i++){
+    const b = document.createElement('span');
+    b.className = 'strip-bulb';
+    b.style.animationDelay = (-i*1.1/24) + 's';
+    strip.appendChild(b);
+  }
+})();
+
+/* ================= SKOR & RIWAYAT ================= */
+SEG.forEach((seg,i)=>{
+  const d = document.createElement('div');
+  d.className = 't-item'; d.id = 'tally-'+i; d.style.setProperty('--c', seg.c);
+  d.innerHTML = `<div class="num" id="count-${i}">0</div><div class="lbl">Kelompok ${seg.n}</div>`;
+  tallyGrid.appendChild(d);
+});
+function addChip(i){
+  const empty = chipsBox.querySelector('.empty'); if(empty) empty.remove();
+  const chip = document.createElement('span');
+  chip.className = 'chip'; chip.style.setProperty('--c', SEG[i].c);
+  chip.innerHTML = `<span class="dot"></span>Kelompok ${SEG[i].n}`;
+  chipsBox.prepend(chip);
+  while(chipsBox.children.length > 10) chipsBox.lastChild.remove();
+}
+document.getElementById('resetBtn').addEventListener('click', ()=>{
+  counts.fill(0);
+  counts.forEach((_,i)=>document.getElementById('count-'+i).textContent = '0');
+  chipsBox.innerHTML = '<span class="empty">Belum ada putaran.</span>';
+  resultBox.innerHTML = '<div class="result-idle"><b>SIAP?</b>Tekan tombol untuk memutar roda dan tentukan kelompokmu.</div>';
+  hubText.textContent = '?';
+});
+
+/* ================= SUARA (Web Audio) ================= */
+let actx = null;
+function ac(){ if(!actx) actx = new (window.AudioContext||window.webkitAudioContext)(); if(actx.state==='suspended') actx.resume(); return actx; }
+function playTick(){
+  if(muted) return; const a = ac(), t = a.currentTime;
+  const o = a.createOscillator(), g = a.createGain();
+  o.type='square'; o.frequency.value = 880 + Math.random()*220;
+  g.gain.setValueAtTime(.07, t); g.gain.exponentialRampToValueAtTime(.001, t+.05);
+  o.connect(g); g.connect(a.destination); o.start(t); o.stop(t+.055);
+}
+function playWin(){
+  if(muted) return; const a = ac(), t = a.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f,i)=>{
+    const o=a.createOscillator(), g=a.createGain();
+    o.type='triangle'; o.frequency.value=f;
+    g.gain.setValueAtTime(.001,t+i*.12); g.gain.linearRampToValueAtTime(.16,t+i*.12+.02);
+    g.gain.exponentialRampToValueAtTime(.001,t+i*.12+.38);
+    o.connect(g); g.connect(a.destination); o.start(t+i*.12); o.stop(t+i*.12+.42);
+  });
+}
+document.getElementById('muteBtn').addEventListener('click', e=>{
+  muted = !muted; e.currentTarget.textContent = muted ? '🔇' : '🔊';
+});
+
+/* ================= KONFETI ================= */
+const cvs = document.getElementById('confettiCanvas'), ctx = cvs.getContext('2d');
+let parts = [], confettiRunning = false;
+function resizeCvs(){ cvs.width = innerWidth; cvs.height = innerHeight; }
+addEventListener('resize', resizeCvs); resizeCvs();
+function burst(x, y){
+  const colors = ['#FF5470','#FFC53D','#17C3B2','#7C5CFF','#FFF3D6'];
+  for(let i=0;i<150;i++){
+    const a = Math.random()*Math.PI*2, sp = 4+Math.random()*9;
+    parts.push({x, y, vx:Math.cos(a)*sp, vy:Math.sin(a)*sp-4, s:5+Math.random()*6,
+      c:colors[i%colors.length], r:Math.random()*Math.PI, vr:(Math.random()-.5)*.3,
+      life:90+Math.random()*60, shape:Math.random()<.5?0:1});
+  }
+  if(!confettiRunning){ confettiRunning = true; requestAnimationFrame(confettiLoop); }
+}
+function confettiLoop(){
+  ctx.clearRect(0,0,cvs.width,cvs.height);
+  parts = parts.filter(p=>p.life>0);
+  parts.forEach(p=>{
+    p.vy += .18; p.vx *= .99; p.vy *= .99; p.x += p.vx; p.y += p.vy;
+    p.r += p.vr; p.life--;
+    ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(p.r);
+    ctx.globalAlpha = Math.min(1, p.life/40); ctx.fillStyle = p.c;
+    if(p.shape) ctx.fillRect(-p.s/2,-p.s/2,p.s,p.s*.6);
+    else { ctx.beginPath(); ctx.arc(0,0,p.s/2,0,7); ctx.fill(); }
+    ctx.restore();
+  });
+  if(parts.length){ requestAnimationFrame(confettiLoop); } else { confettiRunning=false; ctx.clearRect(0,0,cvs.width,cvs.height); }
+}
+
+/* ================= LOGIKA PUTARAN ================= */
+function curAngle(){
+  const t = getComputedStyle(rotor).transform;
+  if(!t || t==='none') return 0;
+  const m = t.slice(7,-1).split(',').map(Number);
+  return (Math.atan2(m[1], m[0])*180/Math.PI + 360) % 360;
+}
+let flickTimer = null;
+function pointerFlick(){
+  pointer.classList.add('tick');
+  clearTimeout(flickTimer);
+  flickTimer = setTimeout(()=>pointer.classList.remove('tick'), 55);
+}
+function startTickLoop(){
+  let prev = curAngle(), accum = 0, lastStep = 0;
+  (function loop(){
+    if(!spinning) return;
+    const a = curAngle(); let d = a - prev;
+    if(d < -180) d += 360; if(d > 180) d -= 360;
+    accum += d; prev = a;
+    const step = Math.floor(accum/45);
+    if(step !== lastStep){ lastStep = step; playTick(); pointerFlick(); }
+    requestAnimationFrame(loop);
+  })();
+}
+function finishSpin(idx){
+  spinning = false;
+  wrap.classList.remove('spinning');
+  spinBtn.disabled = false;
+  playWin();
+  // konfeti dari tengah roda
+  const r = wrap.getBoundingClientRect();
+  burst(r.left + r.width/2, r.top + r.height/2);
+  // hub menampilkan angka pemenang
+  hubText.textContent = SEG[idx].n;
+  hub.classList.remove('pop'); void hub.offsetWidth; hub.classList.add('pop');
+  // hasil
+  const seg = SEG[idx];
+  resultBox.innerHTML = `
+    <div class="result-card" style="--c:${seg.c}; --tc:${seg.tc}">
+      <div class="r-num">${seg.n}</div>
+      <div class="r-text">🎉 Kamu masuk…<b>KELOMPOK ${seg.n}!</b></div>
+    </div>`;
+  // skor + riwayat
+  counts[idx]++;
+  const el = document.getElementById('count-'+idx);
+  el.textContent = counts[idx];
+  const item = document.getElementById('tally-'+idx);
+  item.classList.remove('bump'); void item.offsetWidth; item.classList.add('bump');
+  addChip(idx);
+}
+function spin(){
+  if(spinning) return;
+  spinning = true; spinBtn.disabled = true;
+  hubText.textContent = '?'; hub.classList.remove('pop');
+  resultBox.innerHTML = '<div class="result-idle"><b>🎡 Berputar…</b></div>';
+  const idx = Math.floor(Math.random()*4);
+
+  // animasi "ancang-ancang" mundur sedikit
+  rotor.style.transition = 'transform 160ms cubic-bezier(.3,.7,.4,1)';
+  applied -= 12;
+  rotor.style.transform = `rotate(${applied}deg)`;
+
+  setTimeout(()=>{
+    // hitung target: kelompok idx, posisi acak di dalam sektor
+    const local = idx*90 + 12 + Math.random()*66;           // sudut lokal sektor di pointer
+    const targetMod = ((360 - local) % 360 + 360) % 360;
+    const curMod = ((applied % 360) + 360) % 360;
+    const delta = (targetMod - curMod + 360) % 360;
+    const turns = 5 + Math.floor(Math.random()*3);
+    applied += turns*360 + delta;
+    const dur = 4400 + Math.random()*1400;
+
+    wrap.classList.add('spinning');
+    rotor.style.transition = `transform ${dur}ms cubic-bezier(.12,.75,.08,1)`;
+    rotor.style.transform  = `rotate(${applied}deg)`;
+    startTickLoop();
+
+    const done = ()=>{ if(spinning) finishSpin(idx); };
+    rotor.addEventListener('transitionend', function h(e){
+      if(e.propertyName === 'transform'){ rotor.removeEventListener('transitionend', h); done(); }
+    });
+    setTimeout(done, dur + 300); // pengaman
+  }, 190);
+}
+
+spinBtn.addEventListener('click', spin);
+document.addEventListener('keydown', e=>{
+  if(e.code==='Space' && !['INPUT','TEXTAREA','BUTTON'].includes(document.activeElement.tagName)){
+    e.preventDefault(); spin();
+  }
+});
+</script>
+</body>
+</html>
